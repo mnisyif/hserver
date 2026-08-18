@@ -2,23 +2,29 @@ package main
 
 import (
 	"fmt"
+	"log"
 	"net/http"
 )
+
+func healthHandler(res http.ResponseWriter, req *http.Request) {
+	res.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	res.WriteHeader(http.StatusOK)
+	res.Write([]byte(`OK`))
+}
 
 func main() {
 	port := "8080"
 
-	// http.Server also needs a handler
-	// need to use a router to route incoming request, will use http.ServeMux
 	mux := http.NewServeMux()
-	mux.Handle("/", http.FileServer(http.Dir("./")))
-	srv.Handler = mux
+	mux.Handle("/app/", http.StripPrefix("/app", http.FileServer(http.Dir("./"))))
+	mux.Handle("/assets", http.FileServer(http.Dir("./assets")))
+	mux.HandleFunc("/healthz", healthHandler)
+
 	srv := &http.Server{
 		Addr:    ":" + port,
 		Handler: mux,
 	}
 
-	// start server by using ListenAndServe
 	fmt.Printf("Listening at port %s\n", srv.Addr)
 	log.Fatal(srv.ListenAndServe())
 }
