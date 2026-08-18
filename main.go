@@ -28,9 +28,15 @@ func (cfg *apiConfig) metricsHandler(res http.ResponseWriter, req *http.Request)
 	hits := cfg.fileserverHits.Load()
 	b := []byte{}
 
-	res.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	res.Header().Set("Content-Type", "text/html")
 	res.WriteHeader(http.StatusOK)
-	res.Write(fmt.Appendf(b, "Hits: %d", hits))
+	res.Write(fmt.Appendf(b,
+		`<html>
+  <body>
+	<h1>Welcome, Chirpy Admin</h1>
+	<p>Chirpy has been visited %d times!</p>
+  </body>
+</html>`, hits))
 }
 
 func (cfg *apiConfig) resetHandler(res http.ResponseWriter, req *http.Request) {
@@ -44,8 +50,8 @@ func main() {
 	mux := http.NewServeMux()
 	mux.Handle("/app/", apiCfg.middlewareMetricsInc(http.StripPrefix("/app", http.FileServer(http.Dir("./")))))
 	mux.Handle("/assets", http.FileServer(http.Dir("./assets")))
-	mux.HandleFunc("GET /api/metrics", apiCfg.metricsHandler)
-	mux.HandleFunc("POST /api/reset", apiCfg.resetHandler)
+	mux.HandleFunc("GET /admin/metrics", apiCfg.metricsHandler)
+	mux.HandleFunc("POST /admin/reset", apiCfg.resetHandler)
 	mux.HandleFunc("GET /api/healthz", healthHandler)
 
 	srv := &http.Server{
