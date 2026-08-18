@@ -32,6 +32,11 @@ func (cfg *apiConfig) metricsHandler(res http.ResponseWriter, req *http.Request)
 	res.WriteHeader(http.StatusOK)
 	res.Write(fmt.Appendf(b, "Hits: %d", hits))
 }
+
+func (cfg *apiConfig) resetHandler(res http.ResponseWriter, req *http.Request) {
+	_ = cfg.fileserverHits.Swap(0)
+}
+
 func main() {
 	apiCfg := &apiConfig{}
 	port := "8080"
@@ -40,6 +45,7 @@ func main() {
 	mux.Handle("/app/", apiCfg.middlewareMetricsInc(http.StripPrefix("/app", http.FileServer(http.Dir("./")))))
 	mux.Handle("/assets", http.FileServer(http.Dir("./assets")))
 	mux.HandleFunc("/metrics", apiCfg.metricsHandler)
+	mux.HandleFunc("/reset", apiCfg.resetHandler)
 	mux.HandleFunc("/healthz", healthHandler)
 
 	srv := &http.Server{
