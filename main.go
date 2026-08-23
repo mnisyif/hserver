@@ -74,7 +74,7 @@ func respondWithJSON(res http.ResponseWriter, code int, payload any) {
 
 func validateHandler(res http.ResponseWriter, req *http.Request) {
 	type returnVals struct {
-		Valid bool `json:"valid"`
+		CleanedBody string `json:"cleaned_body"`
 	}
 
 	type parameters struct {
@@ -90,6 +90,7 @@ func validateHandler(res http.ResponseWriter, req *http.Request) {
 	}
 
 	// error checking
+	// if message is longer than 140 characters
 	const validChirpLength = 140
 	if len(params.Body) > validChirpLength {
 		respondWithError(res, http.StatusBadRequest, "Chrp is too long")
@@ -116,7 +117,7 @@ func validateHandler(res http.ResponseWriter, req *http.Request) {
 
 	// incase all is well
 	respondWithJSON(res, http.StatusOK, returnVals{
-		Valid: true,
+		CleanedBody: cleanChirp,
 	})
 }
 
