@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strings"
 	"sync/atomic"
 )
 
@@ -94,6 +95,24 @@ func validateHandler(res http.ResponseWriter, req *http.Request) {
 		respondWithError(res, http.StatusBadRequest, "Chrp is too long")
 		return
 	}
+
+	// if message has profane words
+	badWords := map[string]struct{}{
+		"kerfuffle": {},
+		"sharbert":  {},
+		"fornax":    {},
+	}
+
+	chirpWords := strings.Split(params.Body, " ")
+
+	for i, word := range chirpWords {
+		lowered := strings.ToLower(word)
+		if _, ok := badWords[lowered]; ok {
+			chirpWords[i] = "****"
+		}
+	}
+
+	cleanChirp := strings.Join(chirpWords, " ")
 
 	// incase all is well
 	respondWithJSON(res, http.StatusOK, returnVals{
