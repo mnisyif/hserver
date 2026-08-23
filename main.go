@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
@@ -43,6 +44,63 @@ func healthHandler(res http.ResponseWriter, req *http.Request) {
 	res.Write([]byte(`OK`))
 }
 
+func respondWithError(res http.ResponseWriter, code int, msg string) {
+	if code > 499 {
+		log.Printf("Responding with 5XX error: %s", msg)
+	}
+
+	type errorResponse struct {
+		Error string `json:"error"`
+	}
+
+	respondWithJSON(res, code, errorResponse{
+		Error: msg,
+	})
+}
+
+func respondWithJSON(res http.ResponseWriter, code int, payload any) {
+	data, err := json.Marshal(payload)
+	if err != nil {
+		log.Printf("Error marshalling JSON: %s", err)
+		res.WriteHeader(500)
+		return
+	}
+
+	res.Header().Set("Content-Type", "application/json")
+	res.WriteHeader(code)
+	res.Write(data)
+}
+
+func validateHandler(res http.ResponseWriter, req *http.Request) {
+	type returnVals struct {
+		Valid bool `json:"valid"`
+	}
+
+	type parameters struct {
+		Body string `json:"body"`
+	}
+
+	decoder := json.NewDecoder(req.Body)
+	params := parameters{}
+	err := decoder.Decode(&params)
+	if err != nil {
+		respondWithError(res, http.StatusInternalServerError, "Could not decode parameters")
+		return
+	}
+
+	// error checking
+	const validChirpLength = 140
+	if len(params.Body) > validChirpLength {
+		respondWithError(res, http.StatusBadRequest, "Chrp is too long")
+		return
+	}
+
+	// incase all is well
+	respondWithJSON(res, http.StatusOK, returnVals{
+		Valid: true,
+	})
+}
+
 func main() {
 	apiCfg := &apiConfig{}
 	port := "8080"
@@ -53,6 +111,7 @@ func main() {
 	mux.HandleFunc("GET /admin/metrics", apiCfg.metricsHandler)
 	mux.HandleFunc("POST /admin/reset", apiCfg.resetHandler)
 	mux.HandleFunc("GET /api/healthz", healthHandler)
+	mux.HandleFunc("POST /api/validate_chirp", validateHandler)
 
 	srv := &http.Server{
 		Addr:    ":" + port,
