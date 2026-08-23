@@ -18,12 +18,6 @@ func (cfg *apiConfig) middlewareMetricsInc(next http.Handler) http.Handler {
 	})
 }
 
-func healthHandler(res http.ResponseWriter, req *http.Request) {
-	res.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	res.WriteHeader(http.StatusOK)
-	res.Write([]byte(`OK`))
-}
-
 func (cfg *apiConfig) metricsHandler(res http.ResponseWriter, req *http.Request) {
 	hits := cfg.fileserverHits.Load()
 	b := []byte{}
@@ -41,6 +35,12 @@ func (cfg *apiConfig) metricsHandler(res http.ResponseWriter, req *http.Request)
 
 func (cfg *apiConfig) resetHandler(res http.ResponseWriter, req *http.Request) {
 	_ = cfg.fileserverHits.Swap(0)
+}
+
+func healthHandler(res http.ResponseWriter, req *http.Request) {
+	res.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	res.WriteHeader(http.StatusOK)
+	res.Write([]byte(`OK`))
 }
 
 func main() {
