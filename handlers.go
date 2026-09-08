@@ -40,6 +40,46 @@ func (cfg *apiConfig) metricsHandler(res http.ResponseWriter, req *http.Request)
 </html>`, hits))
 }
 
+func (cfg *apiConfig) NewUserHandler(res http.ResponseWriter, req *http.Request) {
+	type returnVals struct {
+		ID        uuid.UUID `json:"id"`
+		CreatedAt time.Time `json:"created_at"`
+		UpdatedAt time.Time `json:"updated_at"`
+		Email     string    `json:"email"`
+	}
+
+	type parameters struct {
+		Email string `json:"email"`
+	}
+
+	decoder := json.NewDecoder(req.Body)
+	params := parameters{}
+	err := decoder.Decode(&params)
+	if err != nil {
+		respondWithError(res, http.StatusInternalServerError, "Could not decode parameters\n")
+		return
+	}
+
+	newUserParams := database.CreateUserParams{
+		ID:        uuid.New(),
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		Email:     params.Email,
+	}
+
+	newUser, err := cfg.db.CreateUser(req.Context(), newUserParams)
+	if err != nil {
+		respondWithError(res, http.StatusInternalServerError, "Could not create a user\n")
+		return
+	}
+
+	returnNewUser := returnVals{
+		ID:        newUser.ID,
+		CreatedAt: newUser.CreatedAt,
+		UpdatedAt: newUser.UpdatedAt,
+		Email:     newUser.Email,
+	}
+
 	respondWithJSON(res, 201, returnNewUser)
 }
 
