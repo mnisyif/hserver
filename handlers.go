@@ -85,7 +85,19 @@ func (cfg *apiConfig) NewUserHandler(res http.ResponseWriter, req *http.Request)
 }
 
 func (cfg *apiConfig) resetHandler(res http.ResponseWriter, req *http.Request) {
+	if cfg.platform != "dev" {
+		respondWithError(res, http.StatusForbidden, "You do not have clearance here, shoo away\n")
+		return
+	}
+
+	err := cfg.db.ResetTable(req.Context())
+	if err != nil {
+		respondWithError(res, http.StatusInternalServerError, "Could not truncate table\n")
+		return
+	}
+
 	_ = cfg.fileserverHits.Swap(0)
+	respondWithJSON(res, http.StatusOK, struct{}{})
 }
 
 func healthHandler(res http.ResponseWriter, req *http.Request) {
