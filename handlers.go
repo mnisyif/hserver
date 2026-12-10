@@ -230,3 +230,28 @@ func (cfg *apiConfig) newChirpHandler(res http.ResponseWriter, req *http.Request
 	// incase all is well
 	respondWithJSON(res, http.StatusCreated, returnNewChirp)
 }
+
+func (cfg *apiConfig) getChirpByIDHandler(res http.ResponseWriter, req *http.Request) {
+	strChirpID := req.PathValue("chirpID")
+	chirpID, err := uuid.Parse(strChirpID)
+	if err != nil {
+		respondWithError(res, http.StatusBadRequest, "Could not read chirp ID")
+		return
+	}
+
+	chirp, err := cfg.db.GetChirpByID(req.Context(), chirpID)
+	if err != nil {
+		respondWithError(res, http.StatusNotFound, "Could not fetch chirp by id")
+		return
+	}
+
+	returnChirp := ReturnChirp{
+		ID:        chirp.ID,
+		CreatedAt: chirp.CreatedAt,
+		UpdatedAt: chirp.UpdatedAt,
+		Body:      chirp.Body,
+		UserID:    chirp.UserID,
+	}
+
+	respondWithJSON(res, http.StatusOK, returnChirp)
+}
