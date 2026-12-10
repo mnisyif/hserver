@@ -8,4 +8,4 @@ CREATE TABLE chirps (
 );
 
 -- +goose Down
-Drop TABLE chiprs;
+DROP TABLE chirps;
