@@ -19,6 +19,14 @@ type apiConfig struct {
 	platform       string
 }
 
+type ReturnChirp struct {
+	ID        uuid.UUID `json:"id"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+	Body      string    `json:"body"`
+	UserID    uuid.UUID `json:"user_id"`
+}
+
 func (cfg *apiConfig) middlewareMetricsInc(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(res http.ResponseWriter, req *http.Request) {
 		cfg.fileserverHits.Add(1)
@@ -133,15 +141,7 @@ func respondWithJSON(res http.ResponseWriter, code int, payload any) {
 	res.Write(data)
 }
 
-func (cfg *apiConfig) newChirp(res http.ResponseWriter, req *http.Request) {
-	type returnVals struct {
-		ID        uuid.UUID `json:"id"`
-		CreatedAt time.Time `json:"created_at"`
-		UpdatedAt time.Time `json:"updated_at"`
-		Body      string    `json:"body"`
-		UserID    uuid.UUID `json:"user_id"`
-	}
-
+func (cfg *apiConfig) newChirpHandler(res http.ResponseWriter, req *http.Request) {
 	type parameters struct {
 		Body   string    `json:"body"`
 		UserID uuid.UUID `json:"user_id"`
@@ -196,7 +196,7 @@ func (cfg *apiConfig) newChirp(res http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	returnNewChirp := returnVals{
+	returnNewChirp := ReturnChirp{
 		ID:        newChirp.ID,
 		CreatedAt: newChirp.CreatedAt,
 		UpdatedAt: newChirp.UpdatedAt,
