@@ -193,7 +193,7 @@ func (cfg *apiConfig) getChirpsHandler(res http.ResponseWriter, req *http.Reques
 	returnChirps := []ReturnChirp{}
 	getChirps, err := cfg.db.GetChirps(req.Context())
 	if err != nil {
-		respondWithError(res, http.StatusInternalServerError, "Could not get chirps")
+		respondWithError(res, http.StatusInternalServerError, "Could not get chirps\n")
 		return
 	}
 
@@ -221,7 +221,7 @@ func (cfg *apiConfig) newChirpHandler(res http.ResponseWriter, req *http.Request
 	params := parameters{}
 	err := decoder.Decode(&params)
 	if err != nil {
-		respondWithError(res, http.StatusInternalServerError, "Could not decode parameters")
+		respondWithError(res, http.StatusInternalServerError, "Could not decode parameters\n")
 		return
 	}
 
@@ -229,7 +229,7 @@ func (cfg *apiConfig) newChirpHandler(res http.ResponseWriter, req *http.Request
 	// if message is longer than 140 characters
 	const validChirpLength = 140
 	if len(params.Body) > validChirpLength {
-		respondWithError(res, http.StatusBadRequest, "Chrp is too long")
+		respondWithError(res, http.StatusBadRequest, "Chrp is too long\n")
 		return
 	}
 
@@ -262,7 +262,7 @@ func (cfg *apiConfig) newChirpHandler(res http.ResponseWriter, req *http.Request
 
 	newChirp, err := cfg.db.CreateChirp(req.Context(), newChirpParams)
 	if err != nil {
-		respondWithError(res, http.StatusInternalServerError, "Could not create new chirp")
+		respondWithError(res, http.StatusInternalServerError, "Could not create new chirp\n")
 		return
 	}
 
@@ -282,13 +282,13 @@ func (cfg *apiConfig) getChirpByIDHandler(res http.ResponseWriter, req *http.Req
 	strChirpID := req.PathValue("chirpID")
 	chirpID, err := uuid.Parse(strChirpID)
 	if err != nil {
-		respondWithError(res, http.StatusBadRequest, "Could not read chirp ID")
+		respondWithError(res, http.StatusBadRequest, "Could not read chirp ID\n")
 		return
 	}
 
 	chirp, err := cfg.db.GetChirpByID(req.Context(), chirpID)
 	if err != nil {
-		respondWithError(res, http.StatusNotFound, "Could not fetch chirp by id")
+		respondWithError(res, http.StatusNotFound, "Could not fetch chirp by id\n")
 		return
 	}
 
