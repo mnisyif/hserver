@@ -141,6 +141,29 @@ func respondWithJSON(res http.ResponseWriter, code int, payload any) {
 	res.Write(data)
 }
 
+func (cfg *apiConfig) getChirpsHandler(res http.ResponseWriter, req *http.Request) {
+
+	returnChirps := []ReturnChirp{}
+	getChirps, err := cfg.db.GetChirps(req.Context())
+	if err != nil {
+		respondWithError(res, http.StatusInternalServerError, "Could not get chirps")
+		return
+	}
+
+	for _, chirp := range getChirps {
+		returnChirp := ReturnChirp{
+			ID:        chirp.ID,
+			CreatedAt: chirp.CreatedAt,
+			UpdatedAt: chirp.UpdatedAt,
+			Body:      chirp.Body,
+			UserID:    chirp.UserID,
+		}
+		returnChirps = append(returnChirps, returnChirp)
+	}
+
+	respondWithJSON(res, http.StatusOK, returnChirps)
+}
+
 func (cfg *apiConfig) newChirpHandler(res http.ResponseWriter, req *http.Request) {
 	type parameters struct {
 		Body   string    `json:"body"`
