@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/mnisyif/hserver/internal/auth"
 	"github.com/mnisyif/hserver/internal/database"
 )
 
@@ -25,6 +26,13 @@ type ReturnChirp struct {
 	UpdatedAt time.Time `json:"updated_at"`
 	Body      string    `json:"body"`
 	UserID    uuid.UUID `json:"user_id"`
+}
+
+type ReturnUser struct {
+	ID        uuid.UUID `json:"id"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+	Email     string    `json:"email"`
 }
 
 func (cfg *apiConfig) middlewareMetricsInc(next http.Handler) http.Handler {
@@ -49,16 +57,10 @@ func (cfg *apiConfig) metricsHandler(res http.ResponseWriter, req *http.Request)
 </html>`, hits))
 }
 
-func (cfg *apiConfig) NewUserHandler(res http.ResponseWriter, req *http.Request) {
-	type returnVals struct {
-		ID        uuid.UUID `json:"id"`
-		CreatedAt time.Time `json:"created_at"`
-		UpdatedAt time.Time `json:"updated_at"`
-		Email     string    `json:"email"`
-	}
-
+func (cfg *apiConfig) loginHandler(res http.ResponseWriter, req *http.Request) {
 	type parameters struct {
-		Email string `json:"email"`
+		Password string `json:"password"`
+		Email    string `json:"email"`
 	}
 
 	decoder := json.NewDecoder(req.Body)
@@ -69,11 +71,56 @@ func (cfg *apiConfig) NewUserHandler(res http.ResponseWriter, req *http.Request)
 		return
 	}
 
+	user, err := cfg.db.GetUserByEmail(req.Context(), params.Email)
+	if err != nil {
+		respondWithError(res, http.StatusUnauthorized, "Incorrect email or password\n")
+		return
+	}
+
+	match, err := auth.CheckPasswordHash(params.Password, user.HashedPassword)
+	if err != nil || !match {
+		respondWithError(res, http.StatusUnauthorized, "Incorrect email or password\n")
+		return
+	}
+
+	returnUser := ReturnUser{
+		ID:        user.ID,
+		CreatedAt: user.CreatedAt,
+		UpdatedAt: user.UpdatedAt,
+		Email:     user.Email,
+	}
+
+	respondWithJSON(res, http.StatusOK, returnUser)
+
+}
+
+func (cfg *apiConfig) NewUserHandler(res http.ResponseWriter, req *http.Request) {
+
+	type parameters struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+
+	decoder := json.NewDecoder(req.Body)
+	params := parameters{}
+	err := decoder.Decode(&params)
+	if err != nil {
+		respondWithError(res, http.StatusInternalServerError, "Could not decode parameters\n")
+		return
+	}
+
+	hash_password, err := auth.HashPassword(params.Password)
+	if err != nil {
+		respondWithError(res, http.StatusInternalServerError, "Could not hash password\n")
+		return
+	}
+
 	newUserParams := database.CreateUserParams{
-		ID:        uuid.New(),
-		CreatedAt: time.Now(),
-		UpdatedAt: time.Now(),
-		Email:     params.Email,
+		ID:             uuid.New(),
+		CreatedAt:      time.Now(),
+		UpdatedAt:      time.Now(),
+		Email:          params.Email,
+		HashedPassword: hash_password,
 	}
 
 	newUser, err := cfg.db.CreateUser(req.Context(), newUserParams)
@@ -82,7 +129,7 @@ func (cfg *apiConfig) NewUserHandler(res http.ResponseWriter, req *http.Request)
 		return
 	}
 
-	returnNewUser := returnVals{
+	returnNewUser := ReturnUser{
 		ID:        newUser.ID,
 		CreatedAt: newUser.CreatedAt,
 		UpdatedAt: newUser.UpdatedAt,
