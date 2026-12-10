@@ -6,4 +6,4 @@ VALUES (
 RETURNING *;
 
 -- name: ResetTable :exec
-TRUNCATE TABLE users;
+DELETE FROM users;
