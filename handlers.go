@@ -133,13 +133,18 @@ func respondWithJSON(res http.ResponseWriter, code int, payload any) {
 	res.Write(data)
 }
 
-func validateHandler(res http.ResponseWriter, req *http.Request) {
+func (cfg *apiConfig) newChirp(res http.ResponseWriter, req *http.Request) {
 	type returnVals struct {
-		CleanedBody string `json:"cleaned_body"`
+		ID        uuid.UUID `json:"id"`
+		CreatedAt time.Time `json:"created_at"`
+		UpdatedAt time.Time `json:"updated_at"`
+		Body      string    `json:"body"`
+		UserID    uuid.UUID `json:"user_id"`
 	}
 
 	type parameters struct {
-		Body string `json:"body"`
+		Body   string    `json:"body"`
+		UserID uuid.UUID `json:"user_id"`
 	}
 
 	decoder := json.NewDecoder(req.Body)
@@ -166,6 +171,7 @@ func validateHandler(res http.ResponseWriter, req *http.Request) {
 	}
 
 	chirpWords := strings.Split(params.Body, " ")
+	chirpUser := params.UserID
 
 	for i, word := range chirpWords {
 		lowered := strings.ToLower(word)
@@ -176,8 +182,28 @@ func validateHandler(res http.ResponseWriter, req *http.Request) {
 
 	cleanChirp := strings.Join(chirpWords, " ")
 
+	newChirpParams := database.CreateChirpParams{
+		ID:        uuid.New(),
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		Body:      cleanChirp,
+		UserID:    chirpUser,
+	}
+
+	newChirp, err := cfg.db.CreateChirp(req.Context(), newChirpParams)
+	if err != nil {
+		respondWithError(res, http.StatusInternalServerError, "Could not create new chirp")
+		return
+	}
+
+	returnNewChirp := returnVals{
+		ID:        newChirp.ID,
+		CreatedAt: newChirp.CreatedAt,
+		UpdatedAt: newChirp.UpdatedAt,
+		Body:      newChirp.Body,
+		UserID:    newChirp.UserID,
+	}
+
 	// incase all is well
-	respondWithJSON(res, http.StatusOK, returnVals{
-		CleanedBody: cleanChirp,
-	})
+	respondWithJSON(res, http.StatusCreated, returnNewChirp)
 }
