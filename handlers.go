@@ -81,7 +81,7 @@ func (cfg *apiConfig) NewUserHandler(res http.ResponseWriter, req *http.Request)
 		Email:     newUser.Email,
 	}
 
-	respondWithJSON(res, 201, returnNewUser)
+	respondWithJSON(res, http.StatusCreated, returnNewUser)
 }
 
 func (cfg *apiConfig) resetHandler(res http.ResponseWriter, req *http.Request) {
