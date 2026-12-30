@@ -30,11 +30,12 @@ type ReturnChirp struct {
 }
 
 type ReturnUser struct {
-	ID        uuid.UUID `json:"id"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
-	Email     string    `json:"email"`
-	Token     string    `json:"token,omitempty"`
+	ID           uuid.UUID `json:"id"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+	Email        string    `json:"email"`
+	Token        string    `json:"token,omitempty"`
+	RefreshToken string    `json:"refresh_token,omitempty"`
 }
 
 func (cfg *apiConfig) middlewareMetricsInc(next http.Handler) http.Handler {
@@ -61,9 +62,8 @@ func (cfg *apiConfig) metricsHandler(res http.ResponseWriter, req *http.Request)
 
 func (cfg *apiConfig) loginHandler(res http.ResponseWriter, req *http.Request) {
 	type parameters struct {
-		Password         string `json:"password"`
-		Email            string `json:"email"`
-		ExpiresInSeconds int    `json:"expires_in_seconds"`
+		Password string `json:"password"`
+		Email    string `json:"email"`
 	}
 
 	decoder := json.NewDecoder(req.Body)
@@ -87,9 +87,6 @@ func (cfg *apiConfig) loginHandler(res http.ResponseWriter, req *http.Request) {
 	}
 
 	expireTime := time.Hour
-	if params.ExpiresInSeconds > 0 && params.ExpiresInSeconds < 3600 {
-		expireTime = time.Duration(params.ExpiresInSeconds) * time.Second
-	}
 
 	token, err := auth.MakeJWT(user.ID, cfg.secret, expireTime)
 	if err != nil {
@@ -97,12 +94,29 @@ func (cfg *apiConfig) loginHandler(res http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	refreshToken := auth.MakeRefreshToken()
+
+	newRefreshTokenParams := database.CreateRefreshTokenParams{
+		Token:     refreshToken,
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		UserID:    user.ID,
+		ExpiresAt: time.Now().Add(60 * 24 * time.Hour),
+	}
+
+	newRefreshToken, err := cfg.db.CreateRefreshToken(req.Context(), newRefreshTokenParams)
+	if err != nil {
+		respondWithError(res, http.StatusInternalServerError, "Could not create a refresh token\n")
+		return
+	}
+
 	returnUser := ReturnUser{
-		ID:        user.ID,
-		CreatedAt: user.CreatedAt,
-		UpdatedAt: user.UpdatedAt,
-		Email:     user.Email,
-		Token:     token,
+		ID:           user.ID,
+		CreatedAt:    user.CreatedAt,
+		UpdatedAt:    user.UpdatedAt,
+		Email:        user.Email,
+		Token:        token,
+		RefreshToken: newRefreshToken.Token,
 	}
 
 	respondWithJSON(res, http.StatusOK, returnUser)
