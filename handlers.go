@@ -18,6 +18,7 @@ type apiConfig struct {
 	fileserverHits atomic.Int32
 	db             *database.Queries
 	platform       string
+	secret         string
 }
 
 type ReturnChirp struct {
@@ -33,6 +34,7 @@ type ReturnUser struct {
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 	Email     string    `json:"email"`
+	Token     string    `json:"token,omitempty"`
 }
 
 func (cfg *apiConfig) middlewareMetricsInc(next http.Handler) http.Handler {
@@ -59,8 +61,9 @@ func (cfg *apiConfig) metricsHandler(res http.ResponseWriter, req *http.Request)
 
 func (cfg *apiConfig) loginHandler(res http.ResponseWriter, req *http.Request) {
 	type parameters struct {
-		Password string `json:"password"`
-		Email    string `json:"email"`
+		Password         string `json:"password"`
+		Email            string `json:"email"`
+		ExpiresInSeconds int    `json:"expires_in_seconds"`
 	}
 
 	decoder := json.NewDecoder(req.Body)
@@ -83,11 +86,23 @@ func (cfg *apiConfig) loginHandler(res http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	expireTime := time.Hour
+	if params.ExpiresInSeconds > 0 && params.ExpiresInSeconds < 3600 {
+		expireTime = time.Duration(params.ExpiresInSeconds) * time.Second
+	}
+
+	token, err := auth.MakeJWT(user.ID, cfg.secret, expireTime)
+	if err != nil {
+		respondWithError(res, http.StatusInternalServerError, "Couldn't create access JWT\n")
+		return
+	}
+
 	returnUser := ReturnUser{
 		ID:        user.ID,
 		CreatedAt: user.CreatedAt,
 		UpdatedAt: user.UpdatedAt,
 		Email:     user.Email,
+		Token:     token,
 	}
 
 	respondWithJSON(res, http.StatusOK, returnUser)
