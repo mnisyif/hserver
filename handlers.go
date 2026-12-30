@@ -228,13 +228,24 @@ func (cfg *apiConfig) getChirpsHandler(res http.ResponseWriter, req *http.Reques
 
 func (cfg *apiConfig) newChirpHandler(res http.ResponseWriter, req *http.Request) {
 	type parameters struct {
-		Body   string    `json:"body"`
-		UserID uuid.UUID `json:"user_id"`
+		Body string `json:"body"`
+	}
+
+	tokenString, err := auth.GetBearerToken(req.Header)
+	if err != nil {
+		respondWithError(res, http.StatusUnauthorized, "Could not get authorization token\n")
+		return
+	}
+
+	userID, err := auth.ValidateJWT(tokenString, cfg.secret)
+	if err != nil {
+		respondWithError(res, http.StatusUnauthorized, "Couldnt validate token\n")
+		return
 	}
 
 	decoder := json.NewDecoder(req.Body)
 	params := parameters{}
-	err := decoder.Decode(&params)
+	err = decoder.Decode(&params)
 	if err != nil {
 		respondWithError(res, http.StatusInternalServerError, "Could not decode parameters\n")
 		return
@@ -256,7 +267,6 @@ func (cfg *apiConfig) newChirpHandler(res http.ResponseWriter, req *http.Request
 	}
 
 	chirpWords := strings.Split(params.Body, " ")
-	chirpUser := params.UserID
 
 	for i, word := range chirpWords {
 		lowered := strings.ToLower(word)
@@ -272,7 +282,7 @@ func (cfg *apiConfig) newChirpHandler(res http.ResponseWriter, req *http.Request
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 		Body:      cleanChirp,
-		UserID:    chirpUser,
+		UserID:    userID,
 	}
 
 	newChirp, err := cfg.db.CreateChirp(req.Context(), newChirpParams)
