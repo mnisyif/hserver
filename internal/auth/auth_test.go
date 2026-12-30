@@ -1,9 +1,9 @@
-package auth_test
+package auth
 
 import (
+	"github.com/google/uuid"
 	"testing"
-
-	"github.com/mnisyif/hserver/internal/auth"
+	"time"
 )
 
 // fixtureHash was generated once, outside the test, for fixturePassword.
@@ -14,12 +14,12 @@ const (
 )
 
 func TestHashPass(t *testing.T) {
-	hash1, err := auth.HashPassword("password")
+	hash1, err := HashPassword("password")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	hash2, err := auth.HashPassword("password")
+	hash2, err := HashPassword("password")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -70,7 +70,7 @@ func TestCheckPasswordHash(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := auth.CheckPasswordHash(tt.password, tt.hash)
+			got, err := CheckPasswordHash(tt.password, tt.hash)
 			if tt.wantErr {
 				if err == nil {
 					t.Fatalf("CheckPasswordHash() error = nil, want an error")
@@ -85,4 +85,54 @@ func TestCheckPasswordHash(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestProperJWT(t *testing.T) {
+	userID := uuid.New()
+	tokenSecret := "MySecret"
+	token, err := MakeJWT(userID, tokenSecret, time.Minute)
+
+	if err != nil {
+		t.Fatalf("failed to make jwt token: %v", err)
+	}
+
+	parsedID, err := ValidateJWT(token, tokenSecret)
+	if err != nil {
+		t.Fatalf("failed to validate token: %v", err)
+	}
+
+	if userID != parsedID {
+		t.Fatalf("got: %s, want: %s", parsedID, userID)
+	}
+}
+
+func TestExpiredJWT(t *testing.T) {
+	userID := uuid.New()
+	tokenSecret := "MySecret"
+	token, err := MakeJWT(userID, tokenSecret, -time.Minute)
+
+	if err != nil {
+		t.Fatalf("failed to make jwt token: %v", err)
+	}
+
+	_, err = ValidateJWT(token, tokenSecret)
+	if err == nil {
+		t.Fatalf("expected error for expired token, got nil")
+	}
+}
+
+func TestWrongSecret(t *testing.T) {
+	userID := uuid.New()
+	tokenSecret := "MySecret"
+	token, err := MakeJWT(userID, tokenSecret, time.Minute)
+
+	if err != nil {
+		t.Fatalf("failed to make jwt token: %v", err)
+	}
+
+	_, err = ValidateJWT(token, "MySecret2")
+	if err == nil {
+		t.Fatalf("expected error for wrong token, got nil")
+	}
+
 }
