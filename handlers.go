@@ -124,7 +124,7 @@ func (cfg *apiConfig) NewUserHandler(res http.ResponseWriter, req *http.Request)
 		return
 	}
 
-	hash_password, err := auth.HashPassword(params.Password)
+	hashPassword, err := auth.HashPassword(params.Password)
 	if err != nil {
 		respondWithError(res, http.StatusInternalServerError, "Could not hash password\n")
 		return
@@ -135,7 +135,7 @@ func (cfg *apiConfig) NewUserHandler(res http.ResponseWriter, req *http.Request)
 		CreatedAt:      time.Now(),
 		UpdatedAt:      time.Now(),
 		Email:          params.Email,
-		HashedPassword: hash_password,
+		HashedPassword: hashPassword,
 	}
 
 	newUser, err := cfg.db.CreateUser(req.Context(), newUserParams)
@@ -247,7 +247,7 @@ func (cfg *apiConfig) newChirpHandler(res http.ResponseWriter, req *http.Request
 	params := parameters{}
 	err = decoder.Decode(&params)
 	if err != nil {
-		respondWithError(res, http.StatusInternalServerError, "Could not decode parameters\n")
+		respondWithError(res, http.StatusBadRequest, "Could not decode parameters\n")
 		return
 	}
 
@@ -255,7 +255,7 @@ func (cfg *apiConfig) newChirpHandler(res http.ResponseWriter, req *http.Request
 	// if message is longer than 140 characters
 	const validChirpLength = 140
 	if len(params.Body) > validChirpLength {
-		respondWithError(res, http.StatusBadRequest, "Chrp is too long\n")
+		respondWithError(res, http.StatusBadRequest, "Chirp is too long\n")
 		return
 	}
 
