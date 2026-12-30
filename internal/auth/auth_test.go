@@ -2,6 +2,7 @@ package auth
 
 import (
 	"github.com/google/uuid"
+	"net/http"
 	"testing"
 	"time"
 )
@@ -135,4 +136,20 @@ func TestWrongSecret(t *testing.T) {
 		t.Fatalf("expected error for wrong token, got nil")
 	}
 
+}
+
+func TestGetBearerToken(t *testing.T) {
+	expected := "secret_token"
+	headers := http.Header{}
+	headers.Set("Authorization", "Bearer "+expected)
+
+	recieved, err := GetBearerToken(headers)
+
+	if err != nil {
+		t.Fatalf("failed to get bearer token: %v", err)
+	}
+
+	if expected != recieved {
+		t.Fatalf("Expected: %s, Recieved: %s", expected, recieved)
+	}
 }

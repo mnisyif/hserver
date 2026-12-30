@@ -2,10 +2,13 @@ package auth
 
 import (
 	"errors"
+	"net/http"
+	"strings"
+	"time"
+
 	"github.com/alexedwards/argon2id"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
-	"time"
 )
 
 func HashPassword(password string) (string, error) {
@@ -55,4 +58,26 @@ func ValidateJWT(tokenString, tokenSecret string) (uuid.UUID, error) {
 	}
 
 	return uuid.Nil, errors.New("unknown claim type")
+}
+
+func GetBearerToken(headers http.Header) (string, error) {
+	bearer := headers.Get("Authorization")
+
+	if bearer == "" {
+		return "", errors.New("header not found")
+	}
+
+	parts := strings.Split(bearer, " ")
+	if len(parts) < 2 {
+		return "", errors.New("missing bearer and token")
+	} else if len(parts) > 2 {
+		return "", errors.New("malformed bearer token")
+	}
+
+	if parts[0] != "Bearer" {
+		return "", errors.New("missing bearer header")
+	}
+
+	return parts[1], nil
+
 }
