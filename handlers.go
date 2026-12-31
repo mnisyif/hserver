@@ -341,3 +341,37 @@ func (cfg *apiConfig) getChirpByIDHandler(res http.ResponseWriter, req *http.Req
 
 	respondWithJSON(res, http.StatusOK, returnChirp)
 }
+
+func (cfg *apiConfig) refreshTokenHandler(res http.ResponseWriter, req *http.Request) {
+	type ReturnToken struct {
+		Token string `json:"token"`
+	}
+
+	tokenHeader, err := auth.GetBearerToken(req.Header)
+	if err != nil {
+		respondWithError(res, http.StatusUnauthorized, "Could not read token\n")
+		return
+	}
+
+	refreshToken, err := cfg.db.GetRefreshToken(req.Context(), tokenHeader)
+	if err != nil {
+		respondWithError(res, http.StatusUnauthorized, "401 Unauthorized\n")
+		return
+	}
+
+	if refreshToken.ExpiresAt.Before(time.Now()) || refreshToken.RevokedAt.Valid {
+		respondWithError(res, http.StatusUnauthorized, "Invalid or expired refresh token\n")
+		return
+	}
+
+	accessToken, err := auth.MakeJWT(refreshToken.UserID, cfg.secret, time.Hour)
+	if err != nil {
+		respondWithError(res, http.StatusInternalServerError, "Could not issue a new token\n")
+		return
+	}
+
+	returnToken := ReturnToken{
+		Token: accessToken,
+	}
+	respondWithJSON(res, http.StatusOK, returnToken)
+}
