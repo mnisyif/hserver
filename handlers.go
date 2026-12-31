@@ -375,3 +375,19 @@ func (cfg *apiConfig) refreshTokenHandler(res http.ResponseWriter, req *http.Req
 	}
 	respondWithJSON(res, http.StatusOK, returnToken)
 }
+
+func (cfg *apiConfig) revokeTokenHandler(res http.ResponseWriter, req *http.Request) {
+	refrehTokenHeader, err := auth.GetBearerToken(req.Header)
+	if err != nil {
+		respondWithError(res, http.StatusUnauthorized, "Could not read token\n")
+		return
+	}
+
+	err = cfg.db.RevokeRefreshToken(req.Context(), refrehTokenHeader)
+	if err != nil {
+		respondWithError(res, http.StatusInternalServerError, "Could not revoke refresh token\n")
+		return
+	}
+
+	res.WriteHeader(http.StatusNoContent)
+}
