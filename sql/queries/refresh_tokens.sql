@@ -4,3 +4,12 @@ VALUES (
     $1, $2, $3, $4, $5, NULL
 )
 RETURNING *;
+
+-- name: GetRefreshToken :one
+SELECT * FROM refresh_tokens
+WHERE token = $1;
+
+-- name: RevokeRefreshToken :exec
+UPDATE refresh_tokens
+SET updated_at = NOW(), revoked_at = NOW()
+WHERE token = $1 AND revoked_at is NULL;
